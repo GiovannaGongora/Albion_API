@@ -1,0 +1,532 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    line-height: 1.6;
+    color: #e0e0e0;
+    background: #0d1117;
+    min-height: 100vh;
+}
+
+.container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 15px;
+}
+
+/* ===== HEADER ===== */
+.header {
+    text-align: center;
+    padding: 25px 0 10px;
+}
+
+h1 {
+    color: #f0c040;
+    font-size: 2rem;
+    letter-spacing: 2px;
+    text-shadow: 0 0 20px rgba(240,192,64,0.3);
+}
+
+.subtitulo {
+    color: #666;
+    font-size: 14px;
+    margin-top: 4px;
+}
+
+/* ===== ABAS / TABS ===== */
+.tabs {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    margin: 20px 0;
+    background: #161b22;
+    border-radius: 10px;
+    padding: 4px;
+}
+
+.tab {
+    flex: 1;
+    max-width: 180px;
+    background: transparent;
+    color: #8b949e;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    transition: all 0.3s;
+}
+
+.tab:hover {
+    color: #e0e0e0;
+    background: #21262d;
+}
+
+.tab.ativo {
+    background: linear-gradient(135deg, #f0c040, #e0a820);
+    color: #0d1117;
+}
+
+/* ===== CONTEÚDO DAS ABAS ===== */
+.aba-conteudo {
+    display: none;
+}
+
+.aba-conteudo.ativo {
+    display: block;
+}
+
+/* ===== PAINÉIS ===== */
+.painel {
+    background: #161b22;
+    border: 1px solid #21262d;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 15px;
+}
+
+.painel-titulo {
+    font-size: 1.1rem;
+    font-weight: bold;
+    color: #f0c040;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #21262d;
+}
+
+/* ===== BUSCA ===== */
+.busca-row {
+    display: flex;
+    gap: 10px;
+}
+
+input[type="text"] {
+    flex: 1;
+    padding: 12px 16px;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    font-size: 15px;
+    background: #0d1117;
+    color: #e0e0e0;
+    outline: none;
+    transition: border-color 0.3s;
+}
+
+input[type="text"]:focus {
+    border-color: #f0c040;
+    box-shadow: 0 0 0 3px rgba(240,192,64,0.15);
+}
+
+input[type="text"]::placeholder {
+    color: #484f58;
+}
+
+button {
+    background: linear-gradient(135deg, #f0c040, #e0a820);
+    color: #0d1117;
+    border: none;
+    padding: 10px 22px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: bold;
+    transition: all 0.3s;
+    white-space: nowrap;
+}
+
+button:hover {
+    background: linear-gradient(135deg, #e0a820, #d09010);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(240,192,64,0.3);
+}
+
+/* ===== FILTROS ===== */
+.filtros {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.filtro-grupo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+label {
+    font-size: 13px;
+    color: #8b949e;
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+select {
+    padding: 8px 12px;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    font-size: 14px;
+    background: #0d1117;
+    color: #e0e0e0;
+    outline: none;
+    cursor: pointer;
+}
+
+select:focus {
+    border-color: #f0c040;
+}
+
+.input-qtd {
+    width: 80px;
+    padding: 8px 12px;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    font-size: 14px;
+    background: #0d1117;
+    color: #e0e0e0;
+    outline: none;
+    text-align: center;
+}
+
+.input-qtd:focus {
+    border-color: #f0c040;
+    box-shadow: 0 0 0 3px rgba(240,192,64,0.15);
+}
+
+/* ===== TABELAS ===== */
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th {
+    background: #21262d;
+    color: #f0c040;
+    padding: 10px 12px;
+    text-align: left;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 700;
+}
+
+td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #21262d;
+    font-size: 14px;
+}
+
+tr:hover {
+    background: #1c2128;
+}
+
+.positivo {
+    color: #3fb950;
+    font-weight: bold;
+}
+
+.negativo {
+    color: #f85149;
+    font-weight: bold;
+}
+
+.sem-dados {
+    color: #484f58;
+}
+
+/* ===== RECEITA (visual de craft) ===== */
+.receita-formula {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 10px 0;
+}
+
+.receita-item {
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    padding: 10px 14px;
+    text-align: center;
+    min-width: 100px;
+}
+
+.receita-item.resultado-item {
+    border-color: #f0c040;
+    box-shadow: 0 0 10px rgba(240,192,64,0.15);
+}
+
+.receita-qtd {
+    display: block;
+    font-size: 11px;
+    color: #8b949e;
+    margin-bottom: 3px;
+}
+
+.receita-nome {
+    font-size: 13px;
+    font-weight: 600;
+    color: #e0e0e0;
+}
+
+.resultado-item .receita-nome {
+    color: #f0c040;
+}
+
+.receita-operador {
+    font-size: 22px;
+    color: #f0c040;
+    font-weight: bold;
+}
+
+/* ===== SUGESTÕES ===== */
+.sugestoes {
+    padding: 10px 0;
+}
+
+.sugestoes p {
+    color: #8b949e;
+    margin-bottom: 10px;
+}
+
+.sugestoes ul {
+    list-style: none;
+}
+
+.sugestoes li {
+    padding: 10px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: #e0e0e0;
+    border: 1px solid transparent;
+}
+
+.sugestoes li:hover {
+    background: #21262d;
+    color: #f0c040;
+    border-color: #30363d;
+}
+
+/* ===== LOADING ===== */
+.loading {
+    text-align: center;
+    padding: 30px;
+    color: #8b949e;
+}
+
+.spinner {
+    display: inline-block;
+    width: 22px;
+    height: 22px;
+    border: 3px solid #21262d;
+    border-top-color: #f0c040;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin-top: 8px;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* ===== MENSAGENS ===== */
+.erro {
+    color: #f85149;
+    text-align: center;
+    padding: 20px;
+}
+
+.aviso {
+    color: #d29922;
+    text-align: center;
+    padding: 20px;
+}
+
+/* ===== INDICADOR DE LUCRO (barra visual) ===== */
+.lucro-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.lucro-badge.lucro {
+    background: rgba(63,185,80,0.15);
+    color: #3fb950;
+}
+
+.lucro-badge.prejuizo {
+    background: rgba(248,81,73,0.15);
+    color: #f85149;
+}
+
+/* ===== RESUMO / CARDS ===== */
+.resumo-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.resumo-card {
+    background: #0d1117;
+    border: 1px solid #21262d;
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+}
+
+.resumo-card .valor {
+    font-size: 1.3rem;
+    font-weight: bold;
+    color: #e0e0e0;
+}
+
+.resumo-card .rotulo {
+    font-size: 11px;
+    color: #8b949e;
+    margin-top: 4px;
+    text-transform: uppercase;
+}
+
+.resumo-card.melhor .valor {
+    color: #3fb950;
+}
+
+.resumo-card.pior .valor {
+    color: #f85149;
+}
+
+/* ===== SERVIDOR SELECTOR ===== */
+.servidor-selector {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.servidor-selector label {
+    font-size: 12px;
+}
+
+.servidor-selector select {
+    font-size: 12px;
+    padding: 4px 8px;
+}
+
+/* ===== BADGES CIDADE ===== */
+.badge-cidade {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #21262d;
+    color: #e0e0e0;
+    border: 1px solid #30363d;
+}
+
+.badge-cidade.destino {
+    background: rgba(240,192,64,0.1);
+    border-color: #f0c040;
+    color: #f0c040;
+}
+
+/* ===== GRÁFICO DE BARRAS ===== */
+.grafico-container {
+    margin-top: 15px;
+    padding: 15px;
+    background: #0d1117;
+    border-radius: 8px;
+    border: 1px solid #21262d;
+}
+
+.grafico-label {
+    font-size: 12px;
+    color: #8b949e;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+}
+
+.grafico-barras {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 120px;
+}
+
+.grafico-barra-wrapper {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    align-items: flex-end;
+    cursor: pointer;
+}
+
+.grafico-barra {
+    width: 100%;
+    background: linear-gradient(180deg, #f0c040, #e0a820);
+    border-radius: 2px 2px 0 0;
+    transition: opacity 0.2s;
+    min-height: 3px;
+}
+
+.grafico-barra-wrapper:hover .grafico-barra {
+    opacity: 0.7;
+}
+
+.grafico-eixo {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    font-size: 11px;
+    color: #8b949e;
+}
+
+/* ===== RESPONSIVIDADE ===== */
+@media (max-width: 600px) {
+    .busca-row {
+        flex-direction: column;
+    }
+
+    .filtros {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .filtro-grupo {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .tabs {
+        flex-wrap: wrap;
+    }
+
+    .tab {
+        max-width: none;
+    }
+
+    th, td {
+        padding: 8px 6px;
+        font-size: 12px;
+    }
+
+    h1 {
+        font-size: 1.4rem;
+    }
+
+    .receita-formula {
+        flex-direction: column;
+    }
+}

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Albion Tools - Dashboard de Lucro</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>Albion Tools</h1>
+            <p class="subtitulo">Calculadora de Lucro - Preços, Refino, Comida, Poções & mais</p>
+            <div class="servidor-selector">
+                <label>Servidor:</label>
+                <select id="servidor" onchange="trocarServidor(this.value)">
+                    <option value="west" selected>Americas (West)</option>
+                    <option value="east">Asia (East)</option>
+                    <option value="europe">Europe</option>
+                </select>
+            </div>
+        </header>
+
+        <!-- Navegação por abas -->
+        <nav class="tabs">
+            <button class="tab ativo" data-aba="precos">Preços</button>
+            <button class="tab" data-aba="refino">Refino</button>
+            <button class="tab" data-aba="comparador">Comparador</button>
+            <button class="tab" data-aba="comida">Comida</button>
+            <button class="tab" data-aba="pocoes">Poções</button>
+            <button class="tab" data-aba="arbitragem">Arbitragem</button>
+            <button class="tab" data-aba="transporte">Transporte</button>
+            <button class="tab" data-aba="ouro">Ouro</button>
+        </nav>
+
+        <!-- ========== ABA: PREÇOS ========== -->
+        <div id="aba-precos" class="aba-conteudo ativo">
+            <div class="painel">
+                <div class="busca-row">
+                    <input type="text" id="item" placeholder="Digite o nome do item..." onkeydown="if(event.key==='Enter') buscarPrecos()">
+                    <button onclick="buscarPrecos()">Buscar</button>
+                </div>
+                <div class="filtros" id="filtros-precos"></div>
+            </div>
+            <div class="painel" id="resultado-precos-container" style="display:none">
+                <div class="painel-titulo" id="titulo-precos"></div>
+                <div id="resultado-precos"></div>
+            </div>
+        </div>
+
+        <!-- ========== ABA: REFINO ========== -->
+        <div id="aba-refino" class="aba-conteudo">
+            <div class="painel">
+                <div class="filtros">
+                    <div class="filtro-grupo">
+                        <label for="ref-categoria">Recurso:</label>
+                        <select id="ref-categoria">
+                            <option value="metal">Metal (Minério &rarr; Barra)</option>
+                            <option value="couro">Couro (Pelego &rarr; Couro)</option>
+                            <option value="tecido">Tecido (Fibra &rarr; Tecido)</option>
+                            <option value="madeira">Madeira (Tronco &rarr; Tábua)</option>
+                            <option value="pedra">Pedra (Rocha &rarr; Bloco)</option>
+                        </select>
+                    </div>
+                    <div class="filtro-grupo">
+                        <label for="ref-tier">Tier:</label>
+                        <select id="ref-tier">
+                            <option value="2">T2</option>
+                            <option value="3">T3</option>
+                            <option value="4" selected>T4</option>
+                            <option value="5">T5</option>
+                            <option value="6">T6</option>
+                            <option value="7">T7</option>
+                            <option value="8">T8</option>
+                        </select>
+                    </div>
+                    <div class="filtro-grupo">
+                        <label for="ref-enc">Encantamento:</label>
+                        <select id="ref-enc">
+                            <option value="0">.0 (Normal)</option>
+                            <option value="1">.1 (Incomum)</option>
+                            <option value="2">.2 (Raro)</option>
+                            <option value="3">.3 (Excepcional)</option>
+                            <option value="4">.4 (Pr&iacute;stino)</option>
+                        </select>
+                    </div>
+                    <div class="filtro-grupo">
+                        <label for="ref-qtd">Qtd:</label>
+                        <input type="number" id="ref-qtd" value="1" min="1" max="9999" class="input-qtd">
+                    </div>
+                    <button onclick="calcularRefino()">Calcular</button>
+                </div>
+            </div>
+            <div class="painel" id="refino-receita-container" style="display:none">
+                <div class="painel-titulo" id="refino-receita-titulo"></div>
+                <div id="refino-receita"></div>
+            </div>
+            <div class="painel" id="refino-resultado-container" style="display:none">
+                <div class="painel-titulo">Lucro por Cidade</div>
+                <div id="refino-resultado"></div>
+            </div>
+        </div>
+
+        <!-- ========== ABA: COMPARADOR DE REFINO ========== -->
+        <div id="aba-comparador" class="aba-conteudo">
+            <div class="painel">
+                <div class="filtros">
+                    <div class="filtro-grupo">
+                        <label for="comp-categoria">Recurso:</label>
+                        <select id="comp-categoria">
+                            <option value="metal">Metal</option>
+                            <option value="couro">Couro</option>
+                            <option value="tecido">Tecido</option>
+                            <option value="madeira">Madeira</option>
+                            <option value="pedra">Pedra</option>
+                        </select>
+                    </div>
+                    <div class="filtro-grupo">
+                        <label for="comp-enc">Encantamento:</label>
+                        <select id="comp-enc">
+                            <option value="0">.0 (Normal)</option>
+                            <option value="1">.1 (Incomum)</option>
+                            <option value="2">.2 (Raro)</option>
+                            <option value="3">.3 (Excepcional)</option>
+                            <option value="4">.4 (Pr&iacute;stino)</option>
+                        </select>
+                    </div>
+                    <button onclick="compararRefino()">Comparar Todos os Tiers</button>
+                </div>
+            </div>
+            <div class="painel" id="comparador-resultado-container" style="display:none">
+                <div class="painel-titulo">Comparação T2 a T8 - Melhor cidade por tier</div>
+                <div id="comparador-resultado"></div>
+            </div>
+        </div>
+
+        <!-- ========== ABA: COMIDA ========== -->
+        <div id="aba-comida" class="aba-conteudo">
+            <div class="painel">
+                <div class="filtros">
+                    <div class="filtro-grupo">
+                        <label for="comida-tipo">Tipo:</label>
+                        <select id="comida-tipo" onchange="atualizarSelectComida()">
+                            <option value="SOUP">Sopas (HP regen)</option>
+                            <option value="SALAD">Saladas (Crafting)</option>
+                            <option value="SANDWICH">Sanduíches (Gathering)</option>
+                            <option value="STEW">Ensopados (Combate)</option>
+                            <option value="OMELETTE">Omeletes (Gathering yield)</option>
+                            <option value="PIE">Tortas (PvE)</option>
+                        </select>
+                    </div>
+                    <div class="filtro-grupo">
+                        <label for="comida-item">Item:</label>
+                        <select id="comida-item"></select>
+                    </div>
+                    <div class="filtro-grupo">
+                        <label for="comida-qtd">Qtd:</label>
+                        <input type="number" id="comida-qtd" value="1" min="1" max="9999" class="input-qtd">
+                    </div>
+                    <button onclick="calcularCraft('comida')">Calcular</button>
+                </div>
+            </div>
+            <div class="painel" id="comida-receita-container" style="display:none">
+                <div class="painel-titulo" id="comida-receita-titulo"></div>
+                <div id="comida-receita"></div>
+            </div>
+            <div class="painel" id="comida-resultado-container" style="display:none">
+                <div class="painel-titulo">Lucro por Cidade</div>
+                <div id="comida-resultado"></div>
+            </div>
+        </div>
+
+        <!-- ========== ABA: POÇÕES ========== -->
+        <div id="aba-pocoes" class="aba-conteudo">
+            <div class="painel">
+                <div class="filtros">
+                    <div class="filtro-grupo">
+                        <label for="pocao-item">Poção:</label>
+                        <select id="pocao-item"></select>
+                    </div>
+                    <div class="filtro-grupo">
+                        <label for="pocoes-qtd">Qtd:</label>
+                        <input type="number" id="pocoes-qtd" value="1" min="1" max="9999" class="input-qtd">
+                    </div>
+                    <button onclick="calcularCraft('pocoes')">Calcular</button>
+                </div>
+            </div>
+            <div class="painel" id="pocoes-receita-container" style="display:none">
+                <div class="painel-titulo" id="pocoes-receita-titulo"></div>
+                <div id="pocoes-receita"></div>
+            </div>
+            <div class="painel" id="pocoes-resultado-container" style="display:none">
+                <div class="painel-titulo">Lucro por Cidade</div>
+                <div id="pocoes-resultado"></div>
+            </div>
+        </div>
+
+        <!-- ========== ABA: ARBITRAGEM ========== -->
+        <div id="aba-arbitragem" class="aba-conteudo">
+            <div class="painel">
+                <div class="busca-row">
+                    <input type="text" id="arb-termo" placeholder="Busque um tipo de item... (ex: barra, espada, poção)" onkeydown="if(event.key==='Enter') buscarArbitragem()">
+                    <button onclick="buscarArbitragem()">Buscar Oportunidades</button>
+                </div>
+            </div>
+            <div class="painel" id="arb-resultado-container" style="display:none">
+                <div class="painel-titulo">Oportunidades de Arbitragem</div>
+                <div id="arb-resultado"></div>
+            </div>
+        </div>
+
+        <!-- ========== ABA: TRANSPORTE ========== -->
+        <div id="aba-transporte" class="aba-conteudo">
+            <div class="painel">
+                <div class="busca-row">
+                    <input type="text" id="transp-item" placeholder="Digite o nome do item..." onkeydown="if(event.key==='Enter') buscarTransporte()">
+                    <button onclick="buscarTransporte()">Buscar</button>
+                </div>
+                <div class="filtros" id="filtros-transporte" style="margin-top:10px"></div>
+            </div>
+            <div class="painel" id="transp-resultado-container" style="display:none">
+                <div class="painel-titulo" id="transp-titulo"></div>
+                <div id="transp-resultado"></div>
+            </div>
+        </div>
+
+        <!-- ========== ABA: OURO ========== -->
+        <div id="aba-ouro" class="aba-conteudo">
+            <div class="painel">
+                <div class="filtros">
+                    <div class="filtro-grupo">
+                        <label for="ouro-periodo">Período:</label>
+                        <select id="ouro-periodo">
+                            <option value="24">Últimas 24h</option>
+                            <option value="168" selected>Última semana</option>
+                            <option value="720">Último mês</option>
+                        </select>
+                    </div>
+                    <button onclick="buscarOuro()">Atualizar</button>
+                </div>
+            </div>
+            <div class="painel" id="ouro-resultado-container">
+                <div class="painel-titulo">Cotação do Ouro</div>
+                <div id="ouro-resultado">
+                    <div class="loading">Carregando cotação...<div class="spinner"></div></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="script.js"></script>
+    <script src="refino.js"></script>
+    <script src="craft.js"></script>
+    <script src="extras.js"></script>
+</body>
+</html>
