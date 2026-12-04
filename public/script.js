@@ -17,7 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // ==================== SERVIDOR REGIONAL ====================
 async function trocarServidor(regiao) {
     try {
-        await fetch(`http://localhost:3000/servidor/${regiao}`, { method: 'POST' });
+        await fetch(`http://localhost:3000/servidor/${encodeURIComponent(regiao)}`, { method: 'POST' });
     } catch (e) {
         console.error("Erro ao trocar servidor:", e);
     }
@@ -64,7 +64,7 @@ async function buscarPrecos() {
             mostrarSugestoes(sugestoes, item);
         }
     } catch (erro) {
-        resultadoDiv.innerHTML = `<div class='erro'>Erro na conexão: ${erro.message}</div>`;
+        resultadoDiv.innerHTML = `<div class='erro'>Erro na conexão: ${esc(erro.message)}</div>`;
     }
 }
 
@@ -76,7 +76,7 @@ function criarFiltrosPrecos(variacoes) {
     `;
     variacoes.forEach(v => {
         const enc = v.encantamento !== '0' ? `.${v.encantamento}` : '';
-        html += `<option value="${v.id}">T${v.tier}${enc}</option>`;
+        html += `<option value="${esc(v.id)}">T${esc(v.tier)}${esc(enc)}</option>`;
     });
     html += `</select></div>
         <div class="filtro-grupo">
@@ -102,7 +102,7 @@ async function buscarPrecoPorId(itemId) {
         dadosPrecos = await res.json();
         aplicarFiltrosPrecos();
     } catch (erro) {
-        resultadoDiv.innerHTML = `<p class='erro'>Erro: ${erro.message}</p>`;
+        resultadoDiv.innerHTML = `<p class='erro'>Erro: ${esc(erro.message)}</p>`;
     }
 }
 
@@ -153,7 +153,7 @@ function aplicarFiltrosPrecos() {
             const margem = calcularMargem(d.buy_max, d.sell_min);
             const cls = margem === '-' ? 'sem-dados' : (margem.includes('-') ? 'negativo' : 'positivo');
             html += `<tr>
-                <td>${cidade}</td>
+                <td>${esc(cidade)}</td>
                 <td>${fp(d.sell_min)}</td><td>${fp(d.sell_max)}</td>
                 <td>${fp(d.buy_min)}</td><td>${fp(d.buy_max)}</td>
                 <td class="${cls}">${margem}</td>
@@ -171,19 +171,40 @@ function mostrarSugestoes(sugestoes, termo) {
     document.getElementById("titulo-precos").textContent = "";
 
     if (sugestoes.length === 0) {
-        div.innerHTML = `<p class='aviso'>Nenhum item encontrado para "${termo}"</p>`;
+        div.innerHTML = `<p class='aviso'>Nenhum item encontrado para "${esc(termo)}"</p>`;
         return;
     }
 
-    let html = `<div class='sugestoes'><p>Você quis dizer:</p><ul>`;
-    sugestoes.forEach(item => {
-        html += `<li onclick="document.getElementById('item').value='${item.nome}';buscarPrecos()">${item.nome}</li>`;
-    });
-    html += `</ul></div>`;
-    div.innerHTML = html;
+    renderSugestoes(div, sugestoes, "item", buscarPrecos);
 }
 
 // ==================== UTILIDADES ====================
+
+// Escapa texto antes de inserir com innerHTML. Usar em todo dado que vem da API externa,
+// do usuário ou de mensagens de erro, para evitar XSS.
+function esc(valor) {
+    return String(valor ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[c]);
+}
+
+// Monta a lista "Você quis dizer" sem onclick inline: o nome vai num data-attribute
+// (escapado) e o clique é tratado por addEventListener. Antes, nomes com aspas
+// (ex: Entrega: "O Pacote") quebravam o HTML e abriam espaço para injeção.
+function renderSugestoes(div, sugestoes, inputId, aoEscolher) {
+    let html = `<div class='sugestoes'><p>Você quis dizer:</p><ul>`;
+    sugestoes.forEach(s => {
+        html += `<li data-nome="${esc(s.nome)}">${esc(s.nome)}</li>`;
+    });
+    html += `</ul></div>`;
+    div.innerHTML = html;
+    div.querySelectorAll("li[data-nome]").forEach(li => {
+        li.addEventListener("click", () => {
+            document.getElementById(inputId).value = li.dataset.nome;
+            aoEscolher();
+        });
+    });
+}
 function normalizarTexto(t) {
     return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
 }

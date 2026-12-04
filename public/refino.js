@@ -17,11 +17,12 @@ async function calcularRefino() {
     resultadoDiv.innerHTML = "";
 
     try {
-        const res = await fetch(`http://localhost:3000/refino/calcular/${categoria}/${tier}?enc=${enc}&qtd=${qtd}`);
+        const params = new URLSearchParams({ enc, qtd });
+        const res = await fetch(`http://localhost:3000/refino/calcular/${encodeURIComponent(categoria)}/${encodeURIComponent(tier)}?${params}`);
         const dados = await res.json();
 
         if (dados.error) {
-            receitaDiv.innerHTML = `<p class='erro'>${dados.error}</p>`;
+            receitaDiv.innerHTML = `<p class='erro'>${esc(dados.error)}</p>`;
             return;
         }
 
@@ -32,7 +33,7 @@ async function calcularRefino() {
         renderReceita("refino", dados.resultado.nome, subtitulo, dados.ingredientes, dados.resultado);
         renderTabelaLucro("refino", dados);
     } catch (erro) {
-        receitaDiv.innerHTML = `<p class='erro'>Erro: ${erro.message}</p>`;
+        receitaDiv.innerHTML = `<p class='erro'>Erro: ${esc(erro.message)}</p>`;
     }
 }
 
@@ -45,14 +46,14 @@ function renderReceita(prefixo, titulo, subtitulo, ingredientes, resultado) {
     ingredientes.forEach((ing, i) => {
         if (i > 0) html += `<span class="receita-operador">+</span>`;
         html += `<div class="receita-item ingrediente">
-            <span class="receita-qtd">${ing.quantidade}x</span>
-            <span class="receita-nome">${ing.nome}</span>
+            <span class="receita-qtd">${esc(ing.quantidade)}x</span>
+            <span class="receita-nome">${esc(ing.nome)}</span>
         </div>`;
     });
     html += `<span class="receita-operador">=</span>`;
     html += `<div class="receita-item resultado-item">
         <span class="receita-qtd">1x</span>
-        <span class="receita-nome">${resultado.nome}</span>
+        <span class="receita-nome">${esc(resultado.nome)}</span>
     </div></div>`;
 
     document.getElementById(`${prefixo}-receita`).innerHTML = html;
@@ -68,11 +69,11 @@ function renderTabelaLucro(prefixo, dados) {
     let html = `<div class="resumo-cards">
         <div class="resumo-card melhor">
             <div class="valor">${melhor.lucro > 0 ? '+' : ''}${melhor.lucro.toLocaleString('pt-BR')}</div>
-            <div class="rotulo">Melhor: ${melhor.cidade}</div>
+            <div class="rotulo">Melhor: ${esc(melhor.cidade)}</div>
         </div>
         <div class="resumo-card pior">
             <div class="valor">${pior.lucro > 0 ? '+' : ''}${pior.lucro.toLocaleString('pt-BR')}</div>
-            <div class="rotulo">Pior: ${pior.cidade}</div>
+            <div class="rotulo">Pior: ${esc(pior.cidade)}</div>
         </div>
     </div>`;
 
@@ -82,7 +83,7 @@ function renderTabelaLucro(prefixo, dados) {
     if (temIngredientes) {
         temIngredientes.forEach(ing => {
             const nomeAbreviado = ing.nome.length > 18 ? ing.nome.substring(0, 16) + '...' : ing.nome;
-            thIngredientes += `<th>${nomeAbreviado}</th>`;
+            thIngredientes += `<th>${esc(nomeAbreviado)}</th>`;
         });
     }
 
@@ -113,12 +114,12 @@ function renderTabelaLucro(prefixo, dados) {
         }
 
         html += `<tr>
-            <td>${c.cidade}</td>
+            <td>${esc(c.cidade)}</td>
             ${tdIngredientes}
             <td>${fp(c.custo_total)}</td>
             <td>${fp(c.preco_resultado)}</td>
             <td class="${lucroClass}">${temDados ? (c.lucro >= 0 ? '+' : '') + c.lucro.toLocaleString('pt-BR') : '-'}</td>
-            <td class="${lucroClass}">${temDados ? c.margem + '%' : '-'}</td>
+            <td class="${lucroClass}">${temDados ? esc(c.margem) + '%' : '-'}</td>
         </tr>`;
     });
 
