@@ -3,6 +3,7 @@ const axios = require("axios"); //Importando Axios, (Bibliotexa  para fazer requ
 const cors = require("cors"); //  Importando o CORS, (permite que o nosso servidor seja acessado por outras aplicações)
 const fs = require("fs"); //  Importando o módulo fs, que nos permite ler e manipular arquivos 
 
+// nosemgrep: javascript.express.security.audit.express-check-csurf-middleware-usage.express-check-csurf-middleware-usage -- API sem cookies/sessão/autenticação: CSRF não se aplica (ver SECURITY_REVIEW.md)
 const app = express(); // criando uma instância do Express, que será usada para configurar nosso servidor.
 const PORT = 3000;  // Aqui estamos definindo a porta onde o servidor vai rodar.
 
@@ -19,11 +20,43 @@ function getApiBase() {
     return SERVIDORES[servidorAtual];
 }
 
+// ==================== VALIDAÇÃO DE ENTRADA (segurança) ====================
+
+// Verifica se a chave é própria do objeto (evita "constructor", "__proto__", "toString"...)
+function temChave(obj, chave) {
+    return Object.prototype.hasOwnProperty.call(obj, chave);
+}
+
+// IDs do Albion só têm letras maiúsculas, números, "_" e "@" (ex: T4_MAIN_SWORD@1)
+const ITEM_ID_REGEX = /^[A-Z0-9_@]{1,100}$/;
+function idValido(id) {
+    return typeof id === "string" && ITEM_ID_REGEX.test(id);
+}
+
+const CIDADES_VALIDAS = ["Caerleon", "Bridgewatch", "Fort Sterling", "Lymhurst", "Martlock", "Thetford", "Black Market"];
+const ESCALAS_VALIDAS = ["1", "6", "24"];
+
+// Converte para inteiro dentro de [min, max]. Retorna o padrão se vazio e null se inválido.
+function inteiroNoIntervalo(valor, padrao, min, max) {
+    if (valor === undefined || valor === "") return padrao;
+    if (!/^\d+$/.test(String(valor))) return null;
+    const n = Number(valor);
+    return n >= min && n <= max ? n : null;
+}
+
+// Timeout nas chamadas à API externa para não prender requisições indefinidamente
+axios.defaults.timeout = 10000;
+
+// O frontend é servido por este mesmo servidor, então só liberamos as origens locais.
+// Para outras origens, defina ALLOWED_ORIGINS="https://meusite.com,https://outro.com"
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || `http://localhost:${PORT},http://127.0.0.1:${PORT}`)
+    .split(",").map(o => o.trim()).filter(Boolean);
+
 app.use(cors({
-    origin: '*',
+    origin: ALLOWED_ORIGINS,
     methods: ['GET', 'POST'],
     allowedHeaders: ['Content-Type']
-  })); // Aqui estamos ativando o CORS, permitindo que qualquer site acesse nosso servidor (origin: '*') e permitindo os métodos GET e POST.
+  })); // CORS restrito às origens permitidas (antes era origin: '*', qualquer site).
 
 app.use(express.json()); //  Express para interpretar requisições com JSON.
 app.use(express.static("public")); // Aqui estamos configurando o servidor para servir arquivos estáticos da pasta "public".
@@ -55,7 +88,7 @@ app.get("/precos-por-id/:itemId", async (req, res) => {
         const itemEncontrado = items.find(i => i.UniqueName === itemID);
 
         if (!itemEncontrado) {
-            return res.status(404).json({ error: `Item com ID "${itemID}" não encontrado.` });
+            return res.status(404).json({ error: "Item não encontrado." });
         }
 
         const cidades = "Caerleon,Bridgewatch,Fort Sterling,Lymhurst,Martlock,Thetford,Black Market";
@@ -87,7 +120,7 @@ app.get("/precos-por-id/:itemId", async (req, res) => {
         });
     } catch (error) {
         console.error("Erro na rota /precos-por-id:", error);
-        res.status(500).json({ error: "Erro ao processar a requisição", details: error.message });
+        res.status(500).json({ error: "Erro ao processar a requisição" });
     }
 });
 
@@ -104,7 +137,7 @@ app.get("/precos/:item", async (req, res) => {
 
         if (itensEncontrados.length === 0) {
             return res.status(404).json({
-                error: `Item "${req.params.item}" não encontrado.`,
+                error: "Item não encontrado.",
                 suggestion: "Use a rota /buscar-itens para encontrar itens similares"
             });
         }
@@ -125,7 +158,7 @@ app.get("/precos/:item", async (req, res) => {
         res.json({ variacoes });
     } catch (error) {
         console.error("Erro na rota /precos:", error);
-        res.status(500).json({ error: "Erro ao processar a requisição", details: error.message });
+        res.status(500).json({ error: "Erro ao processar a requisição" });
     }
 });
 
@@ -220,21 +253,24 @@ function montarIdEnc(tierPrefix, tipo, enc) {
 app.get("/refino/calcular/:categoria/:tier", async (req, res) => {
     try {
         const { categoria, tier } = req.params;
-        const tierNum = parseInt(tier);
-        const enc = parseInt(req.query.enc || '0');  // encantamento (0-4)
-        const qtd = parseInt(req.query.qtd || '1');  // quantidade
+        const tierNum = inteiroNoIntervalo(tier, null, 2, 8);
+        const enc = inteiroNoIntervalo(req.query.enc, 0, 0, 4);  // encantamento (0-4)
+        const qtd = inteiroNoIntervalo(req.query.qtd, 1, 1, 9999);  // quantidade
 
-        if (tierNum < 2 || tierNum > 8) {
+        if (tierNum === null) {
             return res.status(400).json({ error: "Tier deve ser entre 2 e 8" });
         }
-        if (enc < 0 || enc > 4) {
+        if (enc === null) {
             return res.status(400).json({ error: "Encantamento deve ser entre 0 e 4" });
         }
-
-        const cadeia = cadeiasRefino[categoria];
-        if (!cadeia) {
-            return res.status(400).json({ error: `Categoria "${categoria}" não existe. Use: ${Object.keys(cadeiasRefino).join(", ")}` });
+        if (qtd === null) {
+            return res.status(400).json({ error: "Quantidade deve ser entre 1 e 9999" });
         }
+
+        if (!temChave(cadeiasRefino, categoria)) {
+            return res.status(400).json({ error: `Categoria inválida. Use: ${Object.keys(cadeiasRefino).join(", ")}` });
+        }
+        const cadeia = cadeiasRefino[categoria];
 
         // IDs dos itens envolvidos no refino (com encantamento)
         const idRefinado = montarIdEnc(`T${tierNum}`, cadeia.refinado, enc);
@@ -311,7 +347,7 @@ app.get("/refino/calcular/:categoria/:tier", async (req, res) => {
         });
     } catch (error) {
         console.error("Erro na rota /refino/calcular:", error);
-        res.status(500).json({ error: "Erro ao calcular refino", details: error.message });
+        res.status(500).json({ error: "Erro ao calcular refino" });
     }
 });
 
@@ -431,11 +467,16 @@ app.get("/craft/pocoes", (req, res) => {
 app.get("/craft/calcular/:itemId", async (req, res) => {
     try {
         const itemId = req.params.itemId;
-        const qtd = parseInt(req.query.qtd || '1');
-        const receita = receitasComida[itemId] || receitasPotion[itemId];
+        const qtd = inteiroNoIntervalo(req.query.qtd, 1, 1, 9999);
+        if (qtd === null) {
+            return res.status(400).json({ error: "Quantidade deve ser entre 1 e 9999" });
+        }
+        const receita = temChave(receitasComida, itemId) ? receitasComida[itemId]
+            : temChave(receitasPotion, itemId) ? receitasPotion[itemId]
+            : null;
 
         if (!receita) {
-            return res.status(404).json({ error: `Receita para "${itemId}" não encontrada.` });
+            return res.status(404).json({ error: "Receita não encontrada." });
         }
 
         const cidades = "Caerleon,Bridgewatch,Fort Sterling,Lymhurst,Martlock,Thetford";
@@ -498,7 +539,7 @@ app.get("/craft/calcular/:itemId", async (req, res) => {
         });
     } catch (error) {
         console.error("Erro na rota /craft/calcular:", error);
-        res.status(500).json({ error: "Erro ao calcular craft", details: error.message });
+        res.status(500).json({ error: "Erro ao calcular craft" });
     }
 });
 
@@ -507,8 +548,8 @@ app.get("/craft/calcular/:itemId", async (req, res) => {
 // Rota para trocar servidor
 app.post("/servidor/:regiao", (req, res) => {
     const regiao = req.params.regiao;
-    if (!SERVIDORES[regiao]) {
-        return res.status(400).json({ error: `Servidor "${regiao}" não existe. Use: west, east, europe` });
+    if (!temChave(SERVIDORES, regiao)) {
+        return res.status(400).json({ error: "Servidor inválido. Use: west, east, europe" });
     }
     servidorAtual = regiao;
     res.json({ servidor: servidorAtual, url: SERVIDORES[servidorAtual] });
@@ -536,7 +577,10 @@ app.get("/ouro/atual", async (req, res) => {
 // Rota para histórico do ouro
 app.get("/ouro/historico", async (req, res) => {
     try {
-        const count = req.query.count || 168; // 7 dias de dados por padrão
+        const count = inteiroNoIntervalo(req.query.count, 168, 1, 720); // 7 dias por padrão, máx. 30 dias
+        if (count === null) {
+            return res.status(400).json({ error: "count deve ser um inteiro entre 1 e 720" });
+        }
         const apiUrl = `${getApiBase()}/api/v2/stats/gold.json?count=${count}`;
         const response = await axios.get(apiUrl);
         res.json(response.data);
@@ -554,7 +598,16 @@ app.get("/historico/:itemId", async (req, res) => {
         const { itemId } = req.params;
         const cidade = req.query.cidade || "Caerleon";
         const escala = req.query.escala || "24"; // 1=hora, 6=6h, 24=dia
-        const apiUrl = `${getApiBase()}/api/v2/stats/charts/${itemId}.json?locations=${cidade}&time-scale=${escala}`;
+        if (!idValido(itemId)) {
+            return res.status(400).json({ error: "ID de item inválido" });
+        }
+        if (!CIDADES_VALIDAS.includes(cidade)) {
+            return res.status(400).json({ error: `Cidade inválida. Use: ${CIDADES_VALIDAS.join(", ")}` });
+        }
+        if (!ESCALAS_VALIDAS.includes(escala)) {
+            return res.status(400).json({ error: "Escala deve ser 1, 6 ou 24" });
+        }
+        const apiUrl = `${getApiBase()}/api/v2/stats/charts/${itemId}.json?locations=${encodeURIComponent(cidade)}&time-scale=${escala}`;
         const response = await axios.get(apiUrl);
         res.json(response.data);
     } catch (error) {
@@ -637,12 +690,14 @@ app.get("/arbitragem/:termo", async (req, res) => {
 app.get("/refino/comparar/:categoria", async (req, res) => {
     try {
         const { categoria } = req.params;
-        const enc = parseInt(req.query.enc || '0');
-        const cadeia = cadeiasRefino[categoria];
-
-        if (!cadeia) {
-            return res.status(400).json({ error: `Categoria "${categoria}" não existe.` });
+        const enc = inteiroNoIntervalo(req.query.enc, 0, 0, 4);
+        if (enc === null) {
+            return res.status(400).json({ error: "Encantamento deve ser entre 0 e 4" });
         }
+        if (!temChave(cadeiasRefino, categoria)) {
+            return res.status(400).json({ error: "Categoria inválida." });
+        }
+        const cadeia = cadeiasRefino[categoria];
 
         const cidades = "Caerleon,Bridgewatch,Fort Sterling,Lymhurst,Martlock,Thetford";
 
@@ -717,7 +772,13 @@ app.get("/refino/comparar/:categoria", async (req, res) => {
 app.get("/transporte/:itemId", async (req, res) => {
     try {
         const { itemId } = req.params;
-        const qtd = parseInt(req.query.qtd || '1');
+        const qtd = inteiroNoIntervalo(req.query.qtd, 1, 1, 9999);
+        if (!idValido(itemId)) {
+            return res.status(400).json({ error: "ID de item inválido" });
+        }
+        if (qtd === null) {
+            return res.status(400).json({ error: "Quantidade deve ser entre 1 e 9999" });
+        }
         const cidades = "Caerleon,Bridgewatch,Fort Sterling,Lymhurst,Martlock,Thetford";
 
         const apiUrl = `${getApiBase()}/api/v2/stats/prices/${itemId}.json?locations=${cidades}&qualities=1`;
