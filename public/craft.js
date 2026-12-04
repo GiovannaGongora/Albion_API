@@ -28,7 +28,7 @@ function atualizarSelectComida() {
     const filtradas = comidasCache.filter(c => c.id.includes(tipo));
 
     select.innerHTML = filtradas.map(c =>
-        `<option value="${c.id}">${c.nome}</option>`
+        `<option value="${esc(c.id)}">${esc(c.nome)}</option>`
     ).join('');
 
     // Esconder resultados anteriores
@@ -41,7 +41,7 @@ function atualizarSelectPocoes() {
     const select = document.getElementById("pocao-item");
 
     select.innerHTML = pocoesCache.map(p =>
-        `<option value="${p.id}">${p.nome}</option>`
+        `<option value="${esc(p.id)}">${esc(p.nome)}</option>`
     ).join('');
 }
 
@@ -64,11 +64,11 @@ async function calcularCraft(tipo) {
     resultadoDiv.innerHTML = "";
 
     try {
-        const res = await fetch(`http://localhost:3000/craft/calcular/${encodeURIComponent(itemId)}?qtd=${qtd}`);
+        const res = await fetch(`http://localhost:3000/craft/calcular/${encodeURIComponent(itemId)}?qtd=${encodeURIComponent(qtd)}`);
         const dados = await res.json();
 
         if (dados.error) {
-            receitaDiv.innerHTML = `<p class='erro'>${dados.error}</p>`;
+            receitaDiv.innerHTML = `<p class='erro'>${esc(dados.error)}</p>`;
             return;
         }
 
@@ -91,6 +91,6 @@ async function calcularCraft(tipo) {
 
         renderTabelaLucro(prefixo, dadosAdaptados);
     } catch (erro) {
-        receitaDiv.innerHTML = `<p class='erro'>Erro: ${erro.message}</p>`;
+        receitaDiv.innerHTML = `<p class='erro'>Erro: ${esc(erro.message)}</p>`;
     }
 }
